@@ -1,0 +1,11 @@
+.next
+node_modules
+.env.local
+.env
+dist
+coverage
+*.log
+.data
+public/uploads
+.open-next/
+*.vsix

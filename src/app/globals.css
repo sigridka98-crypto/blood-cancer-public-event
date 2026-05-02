@@ -1,0 +1,173 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-mist text-ink antialiased;
+  background-image:
+    radial-gradient(circle at 0% 0%, rgba(184, 92, 56, 0.18), transparent 24%),
+    radial-gradient(circle at 100% 0%, rgba(37, 95, 74, 0.16), transparent 22%),
+    radial-gradient(circle at 50% 24%, rgba(255, 255, 255, 0.75), transparent 35%),
+    linear-gradient(180deg, #fcfaf5 0%, #f4eee4 100%);
+  min-height: 100vh;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(17, 24, 39, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(17, 24, 39, 0.03) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(circle at center, black 35%, transparent 80%);
+  opacity: 0.5;
+  z-index: -1;
+}
+
+a {
+  @apply transition-colors;
+}
+
+input:not([type="checkbox"]):not([type="file"]),
+textarea,
+select {
+  @apply w-full rounded-2xl border border-slate-300 bg-white/90 px-4 py-3 text-sm outline-none transition duration-200 focus:-translate-y-px focus:border-ember focus:ring-2 focus:ring-ember/20;
+}
+
+label {
+  @apply text-sm font-medium text-slate-700;
+}
+
+.card {
+  @apply rounded-[28px] border border-white/70 bg-white/85 shadow-card backdrop-blur;
+  box-shadow:
+    0 24px 80px rgba(17, 24, 39, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.button-primary {
+  @apply inline-flex items-center justify-center rounded-full bg-ink px-5 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-slate-800;
+  box-shadow: 0 16px 40px rgba(17, 24, 39, 0.18);
+}
+
+.button-secondary {
+  @apply inline-flex items-center justify-center rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:border-slate-400 hover:text-ink;
+}
+
+.section-shell {
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}
+
+.eyebrow {
+  @apply text-sm font-semibold uppercase tracking-[0.24em];
+}
+
+.hero-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(18px);
+  opacity: 0.7;
+}
+
+.glass-panel {
+  @apply rounded-[32px] border border-white/70 bg-white/60 backdrop-blur-xl;
+}
+
+.soft-divider {
+  @apply h-px w-full bg-gradient-to-r from-transparent via-slate-300/70 to-transparent;
+}
+
+.form-surface {
+  @apply relative overflow-hidden rounded-[32px] border border-white/70 bg-white/90 shadow-card;
+  box-shadow:
+    0 24px 80px rgba(17, 24, 39, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.form-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at top right, rgba(184, 92, 56, 0.08), transparent 24%),
+    radial-gradient(circle at bottom left, rgba(37, 95, 74, 0.08), transparent 20%);
+}
+
+.step-panel {
+  @apply relative rounded-[28px] border border-slate-200/80 bg-white/75 p-6 backdrop-blur-sm transition-all duration-300 sm:p-7;
+  animation: step-rise 280ms ease-out;
+}
+
+.metric-pill {
+  @apply inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/85 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-slate-600;
+}
+
+.upload-zone {
+  @apply rounded-[28px] border border-dashed border-slate-300 bg-slate-50/90 p-6 transition;
+}
+
+.review-panel {
+  @apply rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm;
+}
+
+.sticky-progress {
+  @apply sticky top-3 z-10 rounded-[28px] border border-white/80 bg-white/85 p-4 shadow-sm backdrop-blur-xl sm:p-5;
+}
+
+.upload-trigger {
+  @apply inline-flex cursor-pointer items-center justify-center rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-slate-800;
+}
+
+.file-input-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes step-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .button-primary,
+  .button-secondary {
+    width: 100%;
+  }
+
+  .sticky-progress {
+    top: 0.5rem;
+  }
+
+  .step-panel,
+  .review-panel,
+  .upload-zone,
+  .form-surface,
+  .glass-panel,
+  .card {
+    border-radius: 24px;
+  }
+}

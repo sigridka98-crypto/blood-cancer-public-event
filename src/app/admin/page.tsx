@@ -1,0 +1,13 @@
+import { redirect } from "next/navigation";
+
+import { createClient } from "@/lib/supabase/server";
+
+export default async function AdminIndexPage() {
+  const supabase = createClient();
+  const {
+    data: { user }
+  } = await supabase.auth.getUser();
+
+  redirect(user ? "/admin/applications" : "/admin/login");
+}
+
