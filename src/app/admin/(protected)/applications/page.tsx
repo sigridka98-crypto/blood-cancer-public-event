@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { createClient } from "@/lib/supabase/server";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import type { ApplicationRecord, ApplicationStatus } from "@/lib/types";
 
 type ApplicationsPageProps = {
@@ -106,7 +106,7 @@ export default async function AdminApplicationsPage({
                   </td>
                   <td className="px-6 py-4 text-slate-600">{application.campaign_title}</td>
                   <td className="px-6 py-4 text-slate-600">
-                    {formatCurrency(application.goal_amount)}
+                    {application.goal_amount}
                   </td>
                   <td className="px-6 py-4">
                     <span

@@ -14,11 +14,10 @@ import {
   Loader2,
   Pencil,
   Sparkles,
-  UploadCloud,
   Video
 } from "lucide-react";
 
-import { categories, formSteps } from "@/lib/types";
+import { formSteps } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type FormState = {
@@ -39,8 +38,6 @@ type FormState = {
   category: string;
   crowdVideoLink: string;
   screenVideoLink: string;
-  homeVideoLink: string;
-  otherVideoLink: string;
   acceptTerms: boolean;
 };
 
@@ -59,11 +56,9 @@ const initialState: FormState = {
   shortDescription: "",
   fullDescription: "",
   goalAmount: "",
-  category: categories[0],
+  category: "",
   crowdVideoLink: "",
   screenVideoLink: "",
-  homeVideoLink: "",
-  otherVideoLink: "",
   acceptTerms: false
 };
 
@@ -211,7 +206,6 @@ export function ApplicationForm() {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [state, setState] = useState<FormState>(initialState);
-  const [videoFiles, setVideoFiles] = useState<File[]>([]);
   const [documents, setDocuments] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [progressText, setProgressText] = useState("");
@@ -222,14 +216,9 @@ export function ApplicationForm() {
   const shortDescriptionWordCount = getWordCount(state.shortDescription);
   const pastedVideoLinks = [
     state.crowdVideoLink.trim(),
-    state.screenVideoLink.trim(),
-    state.homeVideoLink.trim(),
-    state.otherVideoLink.trim()
+    state.screenVideoLink.trim()
   ].filter(Boolean);
   const hasPastedVideoLinks = pastedVideoLinks.length > 0;
-  const hasUploadedVideos = videoFiles.length > 0;
-  const canUsePastedVideoLinksOnly = hasPastedVideoLinks && !hasUploadedVideos;
-  const canUseVideoFileOnly = hasUploadedVideos && !hasPastedVideoLinks;
 
   function updateField<K extends keyof FormState>(key: K, value: FormState[K]) {
     setState((current) => ({ ...current, [key]: value }));
@@ -244,24 +233,9 @@ export function ApplicationForm() {
     });
   }
 
-  function removeVideoFile(targetVideo: File) {
-    setVideoFiles((current) =>
-      current.filter(
-        (video) =>
-          !(
-            video.name === targetVideo.name &&
-            video.size === targetVideo.size &&
-            video.lastModified === targetVideo.lastModified
-          )
-      )
-    );
-  }
-
-  function clearPastedVideoLinks() {
+    function clearPastedVideoLinks() {
     updateField("crowdVideoLink", "");
     updateField("screenVideoLink", "");
-    updateField("homeVideoLink", "");
-    updateField("otherVideoLink", "");
   }
 
   function nextStep() {
@@ -342,8 +316,6 @@ export function ApplicationForm() {
         }
         if (!state.goalAmount.trim()) {
           errors.push(["goalAmount", "Fundraising goal is required."]);
-        } else if (Number(state.goalAmount) < 0 || Number.isNaN(Number(state.goalAmount))) {
-          errors.push(["goalAmount", "Enter a valid fundraising goal amount."]);
         }
 
         return errors;
@@ -351,29 +323,14 @@ export function ApplicationForm() {
       case 3: {
         const errors: Array<[keyof StepErrors, string]> = [];
 
-        if (!hasUploadedVideos && !hasPastedVideoLinks) {
-          errors.push(["video", "Upload up to four videos or paste at least one speaking-video link."]);
-        }
-        if (hasUploadedVideos && hasPastedVideoLinks) {
-          errors.push(["video", "Choose either uploaded videos or pasted video links, not both."]);
-        }
-        if (videoFiles.length > 4) {
-          errors.push(["video", "You can upload up to four videos only."]);
-        }
-        if (videoFiles.some((video) => video.size > 100 * 1024 * 1024)) {
-          errors.push(["video", "Each video upload must be 100MB or smaller."]);
+        if (!hasPastedVideoLinks) {
+          errors.push(["video", "Paste at least one of the two required video links."]);
         }
         if (state.crowdVideoLink.trim() && !isValidUrl(state.crowdVideoLink)) {
           errors.push(["crowdVideoLink", "Enter a valid speaking-to-a-crowd video link."]);
         }
         if (state.screenVideoLink.trim() && !isValidUrl(state.screenVideoLink)) {
           errors.push(["screenVideoLink", "Enter a valid on-screen or TV-station video link."]);
-        }
-        if (state.homeVideoLink.trim() && !isValidUrl(state.homeVideoLink)) {
-          errors.push(["homeVideoLink", "Enter a valid personal home speaking video link."]);
-        }
-        if (state.otherVideoLink.trim() && !isValidUrl(state.otherVideoLink)) {
-          errors.push(["otherVideoLink", "Enter a valid other speaking video link."]);
         }
 
         return errors;
@@ -434,25 +391,12 @@ export function ApplicationForm() {
       return;
     }
 
-    if (hasUploadedVideos && hasPastedVideoLinks) {
-      setError("Choose either uploaded videos or pasted video links, not both.");
-      return;
-    }
 
     if (shortDescriptionWordCount > 200) {
       setError("Short description must be 200 words or fewer.");
       return;
     }
 
-    if (videoFiles.length > 4) {
-      setError("You can upload up to four videos only.");
-      return;
-    }
-
-    if (videoFiles.some((video) => video.size > 100 * 1024 * 1024)) {
-      setError("Each video upload must be 100MB or smaller.");
-      return;
-    }
 
     setSubmitting(true);
     setError(null);
@@ -477,34 +421,30 @@ export function ApplicationForm() {
       formData.set("category", state.category);
       formData.set("crowdVideoLink", state.crowdVideoLink);
       formData.set("screenVideoLink", state.screenVideoLink);
-      formData.set("homeVideoLink", state.homeVideoLink);
-      formData.set("otherVideoLink", state.otherVideoLink);
       formData.set("acceptTerms", String(state.acceptTerms));
-
-      if (videoFiles.length > 0) {
-        videoFiles.forEach((video) => {
-          formData.append("videoFiles", video);
-        });
-      }
 
       documents.forEach((document) => {
         formData.append("documents", document);
       });
 
-      setProgressText(hasUploadedVideos ? "Uploading videos and supporting files..." : "Submitting application...");
+      setProgressText("Submitting application...");
 
       const response = await fetch("/api/applications", {
         method: "POST",
         body: formData
       });
 
-      const payload = (await response.json()) as {
-        success: boolean;
-        message?: string;
-      };
+      const raw = await response.text();
+      const payload = raw ? (() => {
+        try {
+          return JSON.parse(raw) as { success?: boolean; message?: string };
+        } catch {
+          return { message: raw };
+        }
+      })() : null;
 
-      if (!response.ok || !payload.success) {
-        throw new Error(payload.message || "Unable to save application.");
+      if (!response.ok || !payload?.success) {
+        throw new Error(payload?.message || "Unable to save application.");
       }
 
       router.push("/apply/success");
@@ -808,29 +748,24 @@ export function ApplicationForm() {
                   error={stepErrors.goalAmount}
                   required
                 >
-                  <input
+                  <textarea
                     id="goalAmount"
-                    type="number"
-                    min="0"
                     value={state.goalAmount}
                     onChange={(event) => updateField("goalAmount", event.target.value)}
+                    rows={5}
                     required
                   />
                 </FieldShell>
               </div>
               <div>
-                <FieldShell label="Category" htmlFor="category" required>
-                  <select
+                <FieldShell label="Category" htmlFor="category" error={stepErrors.category} required>
+                  <input
                     id="category"
+                    type="text"
                     value={state.category}
                     onChange={(event) => updateField("category", event.target.value)}
-                  >
-                    {categories.map((category) => (
-                      <option key={category} value={category}>
-                        {category}
-                      </option>
-                    ))}
-                  </select>
+                    required
+                  />
                 </FieldShell>
               </div>
             </div>
@@ -843,142 +778,52 @@ export function ApplicationForm() {
           <StepIntro
             stepLabel="Section D"
             title="Video submission"
-            description="Upload up to four videos or paste your speaking-video links below. You cannot use both at the same time."
+            description="Paste the two required speaking-video links below so reviewers can assess the campaign presentation without large file uploads."
             accent="leaf"
           />
           <div className="rounded-3xl bg-sand/60 px-5 py-4 text-sm leading-7 text-slate-700">
-            If you do not want to upload videos, paste the links for speaking to a crowd, speaking
-            on screen or TV station, personal home speaking, or any other speaking video.
+            Paste one link that shows speaking to a crowd and one link that shows speaking on screen or on a TV station.
           </div>
-          <div className="grid gap-5 lg:grid-cols-2">
-            <div
-              className={cn(
-                "upload-zone",
-                canUsePastedVideoLinksOnly
-                  ? "border-slate-200 bg-slate-100/80 opacity-60"
-                  : "border-slate-300 bg-slate-50"
-              )}
-            >
-              <div className="flex items-center gap-3 text-leaf">
-                <UploadCloud className="h-5 w-5" />
-                <p className="font-semibold">Upload video</p>
-              </div>
-              <p className="mt-3 text-sm text-slate-600">
-                Max size: 100MB each. You can upload up to four videos.
-              </p>
-              <label className="upload-trigger mt-5">
-                Choose video files
+          <div className="rounded-[28px] border border-slate-200 bg-white p-6 transition">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FieldShell
+                label="Speaking to a crowd video link"
+                htmlFor="crowdVideoLink"
+                error={stepErrors.crowdVideoLink}
+                required
+              >
                 <input
-                  className="file-input-hidden"
-                  type="file"
-                  accept="video/mp4,video/*"
-                  multiple
-                  disabled={hasPastedVideoLinks}
-                  onChange={(event) => setVideoFiles(Array.from(event.target.files ?? []).slice(0, 4))}
+                  id="crowdVideoLink"
+                  type="url"
+                  value={state.crowdVideoLink}
+                  onChange={(event) => updateField("crowdVideoLink", event.target.value)}
+                  placeholder="https://..."
                 />
-              </label>
-              <input
-                className="file-input-hidden"
-                type="file"
-                accept="video/mp4,video/*"
-                multiple
-                disabled={hasPastedVideoLinks}
-              />
-              {videoFiles.length > 0 && (
-                <div className="mt-4 grid gap-2">
-                  {videoFiles.map((video) => (
-                    <div
-                      key={`${video.name}-${video.lastModified}`}
-                      className="rounded-2xl bg-white px-4 py-3 text-sm text-slate-700"
-                    >
-                      <p className="font-medium text-ink">{video.name}</p>
-                      <p className="mt-1 text-xs text-slate-500">{formatFileSize(video.size)}</p>
-                      <button
-                        type="button"
-                        className="mt-3 font-semibold text-ember hover:text-ink"
-                        onClick={() => removeVideoFile(video)}
-                      >
-                        Remove video
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
+              </FieldShell>
+              <FieldShell
+                label="Speaking on screen or TV station video link"
+                htmlFor="screenVideoLink"
+                error={stepErrors.screenVideoLink}
+                required
+              >
+                <input
+                  id="screenVideoLink"
+                  type="url"
+                  value={state.screenVideoLink}
+                  onChange={(event) => updateField("screenVideoLink", event.target.value)}
+                  placeholder="https://..."
+                />
+              </FieldShell>
             </div>
-            <div
-              className={cn(
-                "rounded-[28px] border p-6 transition",
-                canUseVideoFileOnly ? "border-slate-200 bg-slate-100/80 opacity-60" : "border-slate-200 bg-white"
-              )}
-            >
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FieldShell
-                  label="Speaking to a crowd video link"
-                  htmlFor="crowdVideoLink"
-                  error={stepErrors.crowdVideoLink}
-                >
-                  <input
-                    id="crowdVideoLink"
-                    type="url"
-                    value={state.crowdVideoLink}
-                    disabled={hasUploadedVideos}
-                    onChange={(event) => updateField("crowdVideoLink", event.target.value)}
-                    placeholder="https://..."
-                  />
-                </FieldShell>
-                <FieldShell
-                  label="Speaking on screen or TV station video link"
-                  htmlFor="screenVideoLink"
-                  error={stepErrors.screenVideoLink}
-                >
-                  <input
-                    id="screenVideoLink"
-                    type="url"
-                    value={state.screenVideoLink}
-                    disabled={hasUploadedVideos}
-                    onChange={(event) => updateField("screenVideoLink", event.target.value)}
-                    placeholder="https://..."
-                  />
-                </FieldShell>
-                <FieldShell
-                  label="Personal home speaking video link"
-                  htmlFor="homeVideoLink"
-                  error={stepErrors.homeVideoLink}
-                >
-                  <input
-                    id="homeVideoLink"
-                    type="url"
-                    value={state.homeVideoLink}
-                    disabled={hasUploadedVideos}
-                    onChange={(event) => updateField("homeVideoLink", event.target.value)}
-                    placeholder="https://..."
-                  />
-                </FieldShell>
-                <FieldShell
-                  label="Other speaking video link"
-                  htmlFor="otherVideoLink"
-                  error={stepErrors.otherVideoLink}
-                >
-                  <input
-                    id="otherVideoLink"
-                    type="url"
-                    value={state.otherVideoLink}
-                    disabled={hasUploadedVideos}
-                    onChange={(event) => updateField("otherVideoLink", event.target.value)}
-                    placeholder="https://..."
-                  />
-                </FieldShell>
-              </div>
-              {hasPastedVideoLinks && (
-                <button
-                  type="button"
-                  className="mt-3 text-sm font-semibold text-ember hover:text-ink"
-                  onClick={clearPastedVideoLinks}
-                >
-                  Clear pasted video links
-                </button>
-              )}
-            </div>
+            {hasPastedVideoLinks && (
+              <button
+                type="button"
+                className="mt-3 text-sm font-semibold text-ember hover:text-ink"
+                onClick={clearPastedVideoLinks}
+              >
+                Clear pasted video links
+              </button>
+            )}
           </div>
           <FieldError message={stepErrors.video} />
         </section>
@@ -1168,27 +1013,11 @@ export function ApplicationForm() {
               <div className="flex items-center gap-3 text-slate-700">
                 <Video className="h-5 w-5 text-leaf" />
                 <div className="text-sm">
-                  {hasUploadedVideos ? (
-                    <>
-                      <p className="font-medium text-ink">Uploaded videos</p>
-                      <div className="space-y-2">
-                        {videoFiles.map((video) => (
-                          <div key={`${video.name}-${video.lastModified}`}>
-                            <p className="font-medium text-ink">{video.name}</p>
-                            <p className="text-slate-500">{formatFileSize(video.size)}</p>
-                          </div>
-                        ))}
-                      </div>
-                    </>
-                  ) : (
-                    <div className="space-y-3">
-                      <p className="font-medium text-ink">Pasted speaking-video links</p>
-                      <p className="break-all text-slate-500">Speaking to a crowd: {state.crowdVideoLink || "Not provided"}</p>
-                      <p className="break-all text-slate-500">Speaking on screen or TV station: {state.screenVideoLink || "Not provided"}</p>
-                      <p className="break-all text-slate-500">Personal home speaking: {state.homeVideoLink || "Not provided"}</p>
-                      <p className="break-all text-slate-500">Other speaking video: {state.otherVideoLink || "Not provided"}</p>
-                    </div>
-                  )}
+                  <div className="space-y-3">
+                    <p className="font-medium text-ink">Pasted speaking-video links</p>
+                    <p className="break-all text-slate-500">Speaking to a crowd: {state.crowdVideoLink || "Not provided"}</p>
+                    <p className="break-all text-slate-500">Speaking on screen or TV station: {state.screenVideoLink || "Not provided"}</p>
+                  </div>
                 </div>
               </div>
             </div>

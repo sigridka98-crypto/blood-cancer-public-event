@@ -15,7 +15,7 @@ export type ApplicationRecord = {
   campaign_title: string;
   short_description: string;
   full_description: string;
-  goal_amount: number;
+  goal_amount: string;
   category: string;
   video_url: string;
   status: ApplicationStatus;
@@ -30,15 +30,6 @@ export type DocumentRecord = {
   file_name: string | null;
   created_at: string;
 };
-
-export const categories = [
-  "Leukemia",
-  "Blood cancer support",
-  "Research",
-  "Patient care",
-  "Awareness",
-  "Community outreach"
-];
 
 export const formSteps = [
   "Organization",

@@ -1,12 +1,8 @@
-﻿import { categories } from "@/lib/types";
-
 import type { ApplicationSubmissionInput } from "@/lib/applications/types";
 
 export type ValidationResult =
   | { success: true }
   | { success: false; message: string };
-
-const MAX_VIDEO_FILES = 4;
 
 function countWords(value: string) {
   return value.trim() ? value.trim().split(/\s+/).length : 0;
@@ -26,12 +22,7 @@ function isValidUrl(value: string) {
 }
 
 function getPastedVideoLinks(input: ApplicationSubmissionInput) {
-  return [
-    input.crowdVideoLink.trim(),
-    input.screenVideoLink.trim(),
-    input.homeVideoLink.trim(),
-    input.otherVideoLink.trim()
-  ].filter(Boolean);
+  return [input.crowdVideoLink.trim(), input.screenVideoLink.trim()].filter(Boolean);
 }
 
 export function validateSubmissionInput(
@@ -42,7 +33,6 @@ export function validateSubmissionInput(
   }
 ): ValidationResult {
   const shortDescriptionWordCount = countWords(input.shortDescription);
-  const goalAmount = Number(input.goalAmount);
   const pastedVideoLinks = getPastedVideoLinks(input);
 
   if (!input.organizationName.trim()) {
@@ -97,24 +87,20 @@ export function validateSubmissionInput(
     return { success: false, message: "Full description is required." };
   }
 
-  if (!Number.isFinite(goalAmount) || goalAmount < 0) {
-    return { success: false, message: "Fundraising goal must be a valid amount." };
+  if (!input.goalAmount.trim()) {
+    return { success: false, message: "Fundraising goal is required." };
   }
 
-  if (!categories.includes(input.category)) {
-    return { success: false, message: "Please choose a valid campaign category." };
+  if (!input.category.trim()) {
+    return { success: false, message: "Category is required." };
   }
 
-  if (options.videoFileCount === 0 && pastedVideoLinks.length === 0) {
-    return { success: false, message: "Upload up to four videos or paste at least one speaking-video link." };
+  if (pastedVideoLinks.length === 0) {
+    return { success: false, message: "Paste at least one of the two required video links." };
   }
 
-  if (options.videoFileCount > 0 && pastedVideoLinks.length > 0) {
-    return { success: false, message: "Choose either uploaded videos or pasted video links, not both." };
-  }
-
-  if (options.videoFileCount > MAX_VIDEO_FILES) {
-    return { success: false, message: "You can upload up to four videos only." };
+  if (!input.crowdVideoLink.trim() || !input.screenVideoLink.trim()) {
+    return { success: false, message: "Both required video links must be provided." };
   }
 
   if (pastedVideoLinks.some((link) => !isValidUrl(link))) {
@@ -131,4 +117,3 @@ export function validateSubmissionInput(
 
   return { success: true };
 }
-

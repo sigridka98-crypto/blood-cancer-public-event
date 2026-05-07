@@ -15,12 +15,14 @@ create table if not exists public.applications (
   campaign_title text not null,
   short_description text not null check (char_length(short_description) <= 200),
   full_description text not null,
-  goal_amount numeric not null check (goal_amount >= 0),
+  goal_amount text not null,
   category text not null,
   video_url text not null,
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
   created_at timestamptz not null default timezone('utc', now())
 );
+
+alter table public.applications alter column goal_amount type text using goal_amount::text;
 
 create table if not exists public.documents (
   id uuid primary key default gen_random_uuid(),
@@ -75,19 +77,8 @@ to authenticated
 using (auth.jwt() -> 'app_metadata' ->> 'role' = 'admin');
 
 insert into storage.buckets (id, name, public)
-values ('videos', 'videos', true)
-on conflict (id) do nothing;
-
-insert into storage.buckets (id, name, public)
 values ('documents', 'documents', true)
 on conflict (id) do nothing;
-
-drop policy if exists "Public can upload videos" on storage.objects;
-create policy "Public can upload videos"
-on storage.objects
-for insert
-to anon, authenticated
-with check (bucket_id = 'videos');
 
 drop policy if exists "Public can upload documents" on storage.objects;
 create policy "Public can upload documents"
@@ -101,7 +92,7 @@ create policy "Public can read uploaded assets"
 on storage.objects
 for select
 to anon, authenticated
-using (bucket_id in ('videos', 'documents'));
+using (bucket_id = 'documents');
 
 drop policy if exists "Admins can manage storage objects" on storage.objects;
 create policy "Admins can manage storage objects"

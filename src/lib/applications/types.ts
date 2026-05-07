@@ -1,4 +1,4 @@
-﻿import type { ApplicationStatus } from "@/lib/types";
+import type { ApplicationStatus } from "@/lib/types";
 
 export type ApplicationSubmissionInput = {
   organizationName: string;
@@ -18,8 +18,6 @@ export type ApplicationSubmissionInput = {
   category: string;
   crowdVideoLink: string;
   screenVideoLink: string;
-  homeVideoLink: string;
-  otherVideoLink: string;
   acceptTerms: boolean;
 };
 
@@ -44,7 +42,7 @@ export type StoredApplication = {
   campaign_title: string;
   short_description: string;
   full_description: string;
-  goal_amount: number;
+  goal_amount: string;
   category: string;
   video_url: string;
   status: ApplicationStatus;

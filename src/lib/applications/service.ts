@@ -1,48 +1,31 @@
-﻿import { randomUUID } from "node:crypto";
-
-import { createApplicationRecord, createDocumentRecords } from "@/lib/applications/local-repository";
-import { storeDocumentFiles, storeVideoFiles } from "@/lib/applications/local-storage";
+import { createApplicationRecord, createDocumentRecords } from "@/lib/applications/supabase-repository";
+import { storeDocumentFiles } from "@/lib/applications/supabase-storage";
 import type { ApplicationSubmissionInput } from "@/lib/applications/types";
 import { validateSubmissionInput } from "@/lib/applications/validation";
 
 function formatPastedVideoLinks(input: ApplicationSubmissionInput) {
   const entries = [
     ["Speaking to a crowd", input.crowdVideoLink.trim()],
-    ["Speaking on screen or TV station", input.screenVideoLink.trim()],
-    ["Personal home speaking", input.homeVideoLink.trim()],
-    ["Other speaking video", input.otherVideoLink.trim()]
+    ["Speaking on screen or TV station", input.screenVideoLink.trim()]
   ].filter(([, value]) => value);
 
   return entries.map(([label, value]) => `${label}: ${value}`).join("\n");
 }
 
-function formatUploadedVideoLinks(assets: { fileName: string; fileUrl: string }[]) {
-  return assets
-    .map((asset, index) => `Video ${index + 1}: ${asset.fileName} - ${asset.fileUrl}`)
-    .join("\n");
-}
-
 export async function submitApplication(
   input: ApplicationSubmissionInput,
   files: {
-    videoFiles: File[];
     documents: File[];
   }
 ) {
   const validation = validateSubmissionInput(input, {
-    videoFileCount: files.videoFiles.length,
+    videoFileCount: 0,
     documentCount: files.documents.length
   });
 
   if (!validation.success) {
     throw new Error(validation.message);
   }
-
-  const applicationId = randomUUID();
-
-  const videoAssets = files.videoFiles.length > 0
-    ? await storeVideoFiles(applicationId, files.videoFiles)
-    : [];
 
   const application = await createApplicationRecord({
     organization_name: input.organizationName.trim(),
@@ -58,9 +41,9 @@ export async function submitApplication(
     campaign_title: input.campaignTitle.trim(),
     short_description: input.shortDescription.trim(),
     full_description: input.fullDescription.trim(),
-    goal_amount: Number(input.goalAmount),
-    category: input.category,
-    video_url: videoAssets.length > 0 ? formatUploadedVideoLinks(videoAssets) : formatPastedVideoLinks(input),
+    goal_amount: input.goalAmount.trim(),
+    category: input.category.trim(),
+    video_url: formatPastedVideoLinks(input),
     status: "pending"
   });
 

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { StatusActions } from "@/components/admin/status-actions";
 import { createClient } from "@/lib/supabase/server";
 import type { ApplicationRecord, DocumentRecord } from "@/lib/types";
-import { formatCurrency, formatDate, getVideoEmbedUrl, isExternalVideo } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 
 type ApplicationDetailPageProps = {
   params: {
@@ -28,8 +28,17 @@ export default async function ApplicationDetailPage({
 
   const record = application as ApplicationRecord;
   const docs = (documents ?? []) as DocumentRecord[];
-  const embedUrl = getVideoEmbedUrl(record.video_url);
-  const uploadedVideo = !isExternalVideo(record.video_url);
+  const videoEntries = record.video_url
+    .split("\n")
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry) => {
+      const [label, ...rest] = entry.split(": ");
+      return {
+        label,
+        url: rest.join(": ")
+      };
+    });
 
   return (
     <div className="space-y-6">
@@ -114,8 +123,8 @@ export default async function ApplicationDetailPage({
               <dd className="mt-1 text-sm text-slate-700">{record.category}</dd>
             </div>
             <div>
-              <dt className="text-xs uppercase tracking-wide text-slate-500">Goal amount</dt>
-              <dd className="mt-1 text-sm text-slate-700">{formatCurrency(record.goal_amount)}</dd>
+              <dt className="text-xs uppercase tracking-wide text-slate-500">Fundraising goal</dt>
+              <dd className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{record.goal_amount}</dd>
             </div>
             <div className="sm:col-span-2">
               <dt className="text-xs uppercase tracking-wide text-slate-500">Short description</dt>
@@ -132,33 +141,26 @@ export default async function ApplicationDetailPage({
 
         <article className="card p-6">
           <h2 className="text-xl font-semibold text-ink">Video submission</h2>
-          <div className="mt-5 overflow-hidden rounded-3xl bg-slate-100">
-            {embedUrl ? (
-              <iframe
-                title="Application video"
-                src={embedUrl}
-                className="aspect-video w-full"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            ) : uploadedVideo ? (
-              <video controls className="aspect-video w-full" src={record.video_url}>
-                Your browser does not support the video tag.
-              </video>
+          <div className="mt-5 grid gap-3">
+            {videoEntries.length ? (
+              videoEntries.map((entry) => (
+                <a
+                  key={`${entry.label}-${entry.url}`}
+                  href={entry.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-700 transition hover:border-leaf hover:text-ink"
+                >
+                  <span className="font-semibold text-ink">{entry.label}</span>
+                  <span className="mt-1 block break-all text-slate-500">{entry.url}</span>
+                </a>
+              ))
             ) : (
-              <div className="p-6 text-sm text-slate-600">
-                The submitted video could not be embedded. Open the direct link below.
-              </div>
+              <p className="rounded-2xl bg-slate-100 px-4 py-3 text-sm text-slate-600">
+                No video links were submitted.
+              </p>
             )}
           </div>
-          <a
-            href={record.video_url}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-4 inline-flex text-sm font-semibold text-leaf hover:text-ink"
-          >
-            Open video source
-          </a>
         </article>
       </section>
 
